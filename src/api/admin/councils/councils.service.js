@@ -5,11 +5,9 @@ import { uploadFile, deleteFile, deleteFolder, deleteResourcesByPrefix, sendNoti
 import { getCouncilCallTemplate } from '../../../services/data/mailing/templates/council-call.js'
 
 import dayjs from 'dayjs'
-import timezone from 'dayjs/plugin/timezone.js'
 import utc from 'dayjs/plugin/utc.js'
 
 dayjs.extend(utc)
-dayjs.extend(timezone)
 
 const currentEnv = process.env.NODE_ENV
 
@@ -534,7 +532,7 @@ async function _resolveCouncilUrls (council) {
 
 async function getAvailableCallCouncils () {
   try {
-    const availableCouncilCalls = await Councils.find({ date: { $gte: dayjs().tz('Europe/Paris').startOf('day').toISOString() } }).lean()
+    const availableCouncilCalls = await Councils.find({ date: { $gte: dayjs().startOf('day').toISOString() } }).lean()
     return Promise.all(availableCouncilCalls.map(_resolveCouncilUrls))
   } catch (err) {
     const error = new CustomError({
