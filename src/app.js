@@ -14,6 +14,7 @@ import fastifyMultipart from '@fastify/multipart'
 import fastifyRateLimit from '@fastify/rate-limit'
 
 import config from './config.js'
+import { errorHandler } from './utils.js'
 
 import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
@@ -82,6 +83,8 @@ fastify.ready(err => {
     console.error('Fastify init error', err)
   }
 })
+
+fastify.setErrorHandler(errorHandler)
 
 // Add global Hooks
 fastify.addHook('onRequest', verifyToken)

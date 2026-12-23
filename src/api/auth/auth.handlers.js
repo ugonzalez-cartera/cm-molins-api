@@ -3,55 +3,31 @@
 import authorizationService from './auth.service.js'
 
 // --------------------
-export async function getToken (req, reply) {
+export async function getToken (req) {
   const { email, password } = req.body
 
-  try {
-    const { token, refreshToken } = await authorizationService.getAuthToken({ email, password })
-    return { token, refreshToken }
-  } catch (err) {
-    err.instance = req.url
-    err.print()
-    return reply.status(err.status).send(err.toJSON())
-  }
+  const { token, refreshToken } = await authorizationService.getAuthToken({ email, password })
+  return { token, refreshToken }
 }
 
 // --------------------
-export async function refreshToken (req, reply) {
+export async function refreshToken (req) {
   const { refreshToken } = req.body
 
-  try {
-    const token = await authorizationService.getRefreshToken(refreshToken)
-    return { token }
-  } catch (err) {
-    err.instance = req.url
-    err.print()
-    return reply.status(err.status).send(err.toJSON())
-  }
+  const token = await authorizationService.getRefreshToken(refreshToken)
+  return { token }
 }
 
 // --------------------
-export async function requestResetPassword (req, reply) {
+export async function requestResetPassword (req) {
   const { email } = req.body
 
-  try {
-    await authorizationService.requestResetPassword(email)
-  } catch (err) {
-    err.instance = req.url
-    err.print()
-    return reply.status(err.status).send(err.toJSON())
-  }
+  await authorizationService.requestResetPassword(email)
 }
 
 // --------------------
-export async function resetPassword (req, reply) {
+export async function resetPassword (req) {
   const { email, password, token } = req.body
 
-  try {
-    await authorizationService.resetPassword({ email, password, token })
-  } catch (err) {
-    err.instance = req.url
-    err.print()
-    return reply.status(err.status).send(err.toJSON())
-  }
+  await authorizationService.resetPassword({ email, password, token })
 }

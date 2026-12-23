@@ -5,7 +5,7 @@ import mongoose from 'mongoose'
 const ChangeLogs = mongoose.model('ChangeLog')
 const Users = mongoose.model('User')
 
-export async function getChangelogs (req, reply) {
+export async function getChangelogs (req) {
   const { logId } = req.params
 
   const changeLogs = await ChangeLogs.findOne({ _id: logId }).lean()

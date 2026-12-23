@@ -3,159 +3,99 @@
 import councilsService from './councils.service.js'
 
 // --------------------
-async function createCouncil (req, reply) {
+async function createCouncil (req) {
   let newCouncil
 
-  try {
-    if (req.isMultipart()) {
-      const parts = req.files()
-      newCouncil = await councilsService.createCouncilWithFiles(parts)
-    } else {
-      const { date, agenda } = req.body || {}
-      newCouncil = await councilsService.createCouncilRegular({ date, agenda })
-    }
-
-    return newCouncil
-  } catch (err) {
-    err.instance = req.url
-    err.print()
-    reply.status(err.status).send(err.toJSON())
+  if (req.isMultipart()) {
+    const parts = req.files()
+    newCouncil = await councilsService.createCouncilWithFiles(parts)
+  } else {
+    const { date, agenda } = req.body || {}
+    newCouncil = await councilsService.createCouncilRegular({ date, agenda })
   }
+
+  return newCouncil
 }
 
 // --------------------
-async function deleteCouncilYear (req, reply) {
+async function deleteCouncilYear (req) {
   const { councilYear } = req.params
 
-  try {
-    await councilsService.deleteCouncilYear(Number(councilYear))
-    return { message: 'OK' }
-  } catch (err) {
-    err.instance = req.url
-    err.print()
-    reply.status(err.status).send(err.toJSON())
-  }
+  await councilsService.deleteCouncilYear(Number(councilYear))
+  return { message: 'OK' }
 }
 
 // --------------------
-async function deleteCouncil (req, reply) {
+async function deleteCouncil (req) {
   const { councilId } = req.params
 
-  try {
-    await councilsService.deleteCouncil(councilId)
-    return { message: 'OK' }
-  } catch (err) {
-    err.instance = req.url
-    err.print()
-    reply.status(err.status).send(err.toJSON())
-  }
+  await councilsService.deleteCouncil(councilId)
+  return { message: 'OK' }
 }
 
 // --------------------
-async function updateCouncil (req, reply) {
+async function updateCouncil (req) {
   const { id: userId } = req.user
   const { councilId } = req.params
 
   const { agenda, minutes, date } = req.body || {}
 
-  try {
-    const council = await councilsService.updateCouncil(councilId, userId, { agenda, minutes, date })
-    return council
-  } catch (err) {
-    err.instance = req.url
-    err.print()
-    reply.status(err.status).send(err.toJSON())
-  }
+  const council = await councilsService.updateCouncil(councilId, userId, { agenda, minutes, date })
+  return council
 }
 
 // --------------------
-async function updateCouncilFileResource (req, reply) {
+async function updateCouncilFileResource (req) {
   const {  id: userId } = req.user
   const { councilId, resource } = req.params
 
-  try {
-    const file = await req?.file()
-    await councilsService.updateCouncilFileResource({ councilId, resource, file, userId })
-  } catch (err) {
-    err.instance = req.url
-    err.print()
-    reply.status(err.status).send(err.toJSON())
-  }
+  const file = await req?.file()
+  await councilsService.updateCouncilFileResource({ councilId, resource, file, userId })
 }
 
 // --------------------
-async function deleteCouncilFileResource (req, reply) {
+async function deleteCouncilFileResource (req) {
   const { councilId, resource } = req.params
 
-  try {
-    await councilsService.deleteCouncilFileResource(councilId, resource)
-    return { message: 'OK' }
-  } catch (err) {
-    err.instance = req.url
-    err.print()
-    reply.status(err.status).send(err.toJSON())
-  }
+  await councilsService.deleteCouncilFileResource(councilId, resource)
+  return { message: 'OK' }
 }
 
 // --------------------
-async function deleteCouncilDoc (req, reply) {
+async function deleteCouncilDoc (req) {
   const {  id: userId } = req.user
   const { councilId, docId } = req.params
 
   const decodedDocId = decodeURIComponent(docId)
 
-  try {
-    await councilsService.deleteCouncilDoc(councilId, decodedDocId, userId)
+  await councilsService.deleteCouncilDoc(councilId, decodedDocId, userId)
 
-    return { message: 'OK' }
-  } catch (err) {
-    err.instance = req.url
-    err.print()
-    reply.status(err.status).send(err.toJSON())
-  }
+  return { message: 'OK' }
 }
 
 // --------------------
-async function createCouncilDocs (req, reply) {
+async function createCouncilDocs (req) {
   const { id: userId } = req.user
   const { councilId } = req.params
 
-  try {
-    const parts = req.files()
-    await councilsService.createCouncilDocs(councilId, parts, userId)
-  } catch (err) {
-    err.instance = req.url
-    err.print()
-    reply.status(err.status).send(err.toJSON())
-  }
+  const parts = req.files()
+  await councilsService.createCouncilDocs(councilId, parts, userId)
 }
 
 // --------------------
-async function getAvailableCallCouncils (req, reply) {
-  try {
-    const councils = await councilsService.getAvailableCallCouncils()
-    return councils
-  } catch (err) {
-    err.instance = req.url
-    err.print()
-    reply.status(err.status).send(err.toJSON())
-  }
+async function getAvailableCallCouncils () {
+  const councils = await councilsService.getAvailableCallCouncils()
+  return councils
 }
 
 // --------------------
-async function createCouncilCall (req, reply) {
+async function createCouncilCall (req) {
   const { id: userId } = req.user
   const { councilId } = req.params
   const { callData } = req.body
 
-  try {
-    const council = await councilsService.createCouncilCall({ councilId, callData, userId })
-    return council
-  } catch (err) {
-    err.instance = req.url
-    err.print()
-    reply.status(err.status).send(err.toJSON())
-  }
+  const council = await councilsService.createCouncilCall({ councilId, callData, userId })
+  return council
 }
 
 export default {

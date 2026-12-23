@@ -55,3 +55,14 @@ export class CustomError extends Error {
 
   }
 }
+
+// --------------------
+// Single place that turns thrown errors into responses, so handlers do not need try/catch.
+export function errorHandler (err, req, reply) {
+  // Fastify errors (validation, rate limit, file too large...) and bugs keep Fastify's default answer.
+  if (!(err instanceof CustomError)) return reply.send(err)
+
+  err.instance = req.url
+  err.print()
+  return reply.status(err.status || 500).send(err.toJSON())
+}
