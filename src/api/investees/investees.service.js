@@ -55,7 +55,7 @@ async function getInvestees ({ page, type, limit, sort, term }) {
       const escapedTerm = decodedTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
       filter.$or = [
-        { name: { $regex: new RegExp(`${term}`, 'i') } },
+        { name: { $regex: new RegExp(`${escapedTerm}`, 'i') } },
         { 'description.es': { $regex: new RegExp(`${escapedTerm}`, 'i') } },
       ]
     }
