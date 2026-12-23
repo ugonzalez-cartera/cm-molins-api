@@ -203,6 +203,14 @@ async function resetPassword ({ email, password, token }) {
     throw error
   }
 
+  if (!config.strongPassword.test(password)) {
+    throw new CustomError({
+      title: '!! Weak password',
+      detail: 'Password needs 8+ characters with upper case, lower case and a number',
+      status: 400,
+    })
+  }
+
   try {
     const user = await Users.findOne({ email, isNotActive: { $ne: true }  }).select('_id')
     if (!user) {
