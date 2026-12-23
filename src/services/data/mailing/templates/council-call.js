@@ -83,12 +83,12 @@ export function getCouncilCallTemplate (params) {
       <tbody class="container">
         <tr>
           <td class="header">
-              <img src="https://res.cloudinary.com/carteracm/image/upload/v1742548063/logo-cartera_ja4zsl.png" alt="logo cartera de inversiones C.M.">
+              <img src="https://carteracm.com/images/mailing/logo-cartera.png" alt="logo cartera de inversiones C.M.">
           </td>
         </tr>
         <tr>
           <td class="image-container" align="center">
-              <img src="https://res.cloudinary.com/carteracm/image/upload/v1742546271/cartera-mail-img_bttmub.jpg" alt="Company Image">
+              <img src="https://carteracm.com/images/mailing/cartera-mail-img.jpg" alt="Company Image">
           </td>
         </tr>
         <tr>
