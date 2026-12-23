@@ -266,7 +266,7 @@ async function createCouncilDocs (councilId, parts, userId) {
 }
 
 // --------------------
-async function createCouncilCall ({ councilId, callData, userId, origin }) {
+async function createCouncilCall ({ councilId, callData, userId }) {
   try {
     const council = await Councils.findOneAndUpdate(
       { _id: councilId },
@@ -281,7 +281,7 @@ async function createCouncilCall ({ councilId, callData, userId, origin }) {
       })
       throw error
     }
-    sendCouncilCallEmail(council, origin)
+    sendCouncilCallEmail(council)
   } catch (err) {
     const error = new CustomError({
       title: err.title || `createCouncilCall exception, ${err.message}`,
@@ -293,7 +293,7 @@ async function createCouncilCall ({ councilId, callData, userId, origin }) {
 }
 
 // --------------------
-async function sendCouncilCallEmail (council, origin) {
+async function sendCouncilCallEmail (council) {
   try {
     const counselors = await Users.find({ roles: { $in: ['counselor'] }, isNotActive: { $ne: true } }).lean()
 
@@ -309,7 +309,7 @@ async function sendCouncilCallEmail (council, origin) {
         familyName: counselor.familyName.toUpperCase(),
         email: counselor.email,
         locale: counselor.country,
-        ctaLink: origin,
+        ctaLink: process.env.BO_URL,
       })
       const {  description, body, ctaLink } = emailData
       const htmlContent = getCouncilCallTemplate({ description, body, ctaLink })

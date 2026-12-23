@@ -2,11 +2,10 @@ import usersService from './users.service.js'
 
 // --------------------
 async function createUser (req, reply) {
-  const { origin } = req.headers
   const { email, givenName, familyName, roles } = req.body || {}
 
   try {
-    const user = await usersService.createUser({ email, givenName, familyName, roles, origin })
+    const user = await usersService.createUser({ email, givenName, familyName, roles })
     return user
   } catch (err) {
     err.instance = req.url

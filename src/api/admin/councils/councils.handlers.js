@@ -144,13 +144,12 @@ async function getAvailableCallCouncils (req, reply) {
 
 // --------------------
 async function createCouncilCall (req, reply) {
-  const { origin } = req.headers
   const { id: userId } = req.user
   const { councilId } = req.params
   const { callData } = req.body
 
   try {
-    const council = await councilsService.createCouncilCall({ councilId, callData, userId, origin })
+    const council = await councilsService.createCouncilCall({ councilId, callData, userId })
     return council
   } catch (err) {
     err.instance = req.url

@@ -162,7 +162,7 @@ async function getRefreshToken (refreshToken) {
 }
 
 // --------------------
-async function requestResetPassword (email, origin) {
+async function requestResetPassword (email) {
   if (!email) {
     const error = new CustomError({
       title: '!! Email is required',
@@ -191,7 +191,7 @@ async function requestResetPassword (email, origin) {
     )
     // Only send email if userMeta was found.
     if (userMeta) {
-      await sendRequestResetPasswordEmail(user, token, origin)
+      await sendRequestResetPasswordEmail(user, token)
     }
 
     return { msg: 'OK' }

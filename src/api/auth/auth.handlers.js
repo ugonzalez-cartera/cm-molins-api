@@ -32,11 +32,10 @@ export async function refreshToken (req, reply) {
 
 // --------------------
 export async function requestResetPassword (req, reply) {
-  const { origin } = req.headers
   const { email } = req.body
 
   try {
-    await authorizationService.requestResetPassword(email, origin)
+    await authorizationService.requestResetPassword(email)
   } catch (err) {
     err.instance = req.url
     err.print()

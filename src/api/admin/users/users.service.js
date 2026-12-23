@@ -16,7 +16,7 @@ const UsersMetadata = mongoose.model('UserMetadata')
 const ChangeLogs = mongoose.model('ChangeLog')
 
 // --------------------
-async function createUser ({ email, givenName, familyName, roles, origin }) {
+async function createUser ({ email, givenName, familyName, roles }) {
   if (!email) {
     const error = new CustomError({
       title: '!! Email is required',
@@ -75,7 +75,7 @@ async function createUser ({ email, givenName, familyName, roles, origin }) {
       ctaText: 'Crear nueva contraseña',
     }
 
-    await sendCreateUserEmail({ userData: user, emailData, token, baseUrl: origin })
+    await sendCreateUserEmail({ userData: user, emailData, token })
 
     return user
   } catch (err) {

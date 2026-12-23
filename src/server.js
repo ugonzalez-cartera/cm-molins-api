@@ -5,6 +5,8 @@ import { allowPublicInvesteeLogos } from './services/utils.service.js'
 // Run the server
 export async function start () {
   try {
+    if (!process.env.BO_URL) console.error(' !! BO_URL is not set: email links will be broken.')
+
     // Connect to MongoDB first.
     mongoose.set('strictQuery', true)
     await mongoose.connect(process.env.MONGODB_URL, { autoIndex: false })
