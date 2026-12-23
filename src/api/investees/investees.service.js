@@ -237,7 +237,7 @@ async function deleteInvestee (investeeId) {
   try {
     const result = await Promise.all([
       Investees.findOneAndDelete({ _id: investeeId }),
-      ChangeLogs.deleteOne({ _id: `investee_${investeeId}` }),
+      ChangeLogs.deleteOne({ _id: investeeId }),
     ])
     await _deleteLogoIfUnused(result[0].publicId)
   } catch (err) {
