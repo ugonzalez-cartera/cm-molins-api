@@ -104,14 +104,16 @@ async function minioEnsureBucket () {
   }
 }
 
-async function minioUploadFile (streamOrBuffer, folder, fileName) {
+async function minioUploadFile (streamOrBuffer, folder, fileName, contentType) {
   await minioEnsureBucket()
   const objectName = `${folder}/${fileName}`
+  // Without it MinIO serves `binary/octet-stream` + nosniff, and browsers will not render SVGs.
+  const metaData = contentType ? { 'Content-Type': contentType } : {}
   const isBuffer = Buffer.isBuffer(streamOrBuffer)
   if (isBuffer) {
-    await minioClient.putObject(minioBucket, objectName, streamOrBuffer, streamOrBuffer.length)
+    await minioClient.putObject(minioBucket, objectName, streamOrBuffer, streamOrBuffer.length, metaData)
   } else {
-    await minioClient.putObject(minioBucket, objectName, streamOrBuffer)
+    await minioClient.putObject(minioBucket, objectName, streamOrBuffer, undefined, metaData)
   }
   const protocol = minioUseSSL ? 'https' : 'http'
   const secure_url = `${protocol}://${minioEndpoint}/${minioBucket}/${objectName}`
@@ -136,10 +138,10 @@ async function minioDeleteResourcesByPrefix (prefix) {
 }
 
 // --------------------
-export async function uploadFile (streamOrBuffer, folder, fileName) {
+export async function uploadFile (streamOrBuffer, folder, fileName, contentType) {
   if (useMinIO) {
     try {
-      return await minioUploadFile(streamOrBuffer, folder, fileName)
+      return await minioUploadFile(streamOrBuffer, folder, fileName, contentType)
     } catch (err) {
       console.error(err)
       throw err
@@ -239,6 +241,37 @@ export async function getPresignedUrl (publicId, expirySeconds = 3600) {
     console.error('getPresignedUrl error:', err.message)
     return null
   }
+}
+
+// --------------------
+// Investee logos are shown on the public website, so they are served without signature.
+// Council files stay private (presigned URLs). `carteracm/` is the legacy folder of migrated logos.
+// shortcut: replaces the whole bucket policy, merge with getBucketPolicy if another rule is ever added.
+export async function allowPublicInvesteeLogos () {
+  if (!useMinIO) return
+  const policy = {
+    Version: '2012-10-17',
+    Statement: [{
+      Effect: 'Allow',
+      Principal: { AWS: ['*'] },
+      Action: ['s3:GetObject'],
+      Resource: [
+        `arn:aws:s3:::${minioBucket}/carteracm/investees/*`,
+        `arn:aws:s3:::${minioBucket}/${process.env.NODE_ENV}-carteracm/investees/*`,
+      ],
+    }],
+  }
+  try {
+    await minioClient.setBucketPolicy(minioBucket, JSON.stringify(policy))
+  } catch (err) {
+    console.error('allowPublicInvesteeLogos error:', err.message)
+  }
+}
+
+export function getPublicUrl (publicId) {
+  if (!useMinIO) return null
+  const path = publicId.split('/').map(encodeURIComponent).join('/')
+  return `${minioUseSSL ? 'https' : 'http'}://${minioEndpoint}/${minioBucket}/${path}`
 }
 
 // --------------------

@@ -1,5 +1,7 @@
 import mongoose from 'mongoose'
 
+import { allowPublicInvesteeLogos } from './services/utils.service.js'
+
 // Run the server
 export async function start () {
   try {
@@ -7,6 +9,9 @@ export async function start () {
     mongoose.set('strictQuery', true)
     await mongoose.connect(process.env.MONGODB_URL, { autoIndex: false })
     console.info('\n==> Connected to MongoDB.\n')
+
+    // Not awaited: a sleeping MinIO must not block the API from starting. Errors are logged inside.
+    allowPublicInvesteeLogos()
 
     // Since fastifyApp requires the connection to MongoDB to be established, we require it here exceptionally.
     const { fastify: fastifyApp } = await import('./app.js')

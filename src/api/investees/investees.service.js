@@ -1,8 +1,9 @@
 'use strict'
 
 import mongoose from 'mongoose'
+import { nanoid } from 'nanoid'
 
-import { uploadFile, deleteFile, getPresignedUrl } from '../../services/utils.service.js'
+import { uploadFile, deleteFile, getPublicUrl } from '../../services/utils.service.js'
 
 import { CustomError } from '../../utils.js'
 
@@ -11,10 +12,32 @@ const ChangeLogs = mongoose.model('ChangeLog')
 
 const currentEnv = process.env.NODE_ENV
 
-async function _resolveInvesteeUrl (investee) {
+// Logos are public, so only image types are accepted (an HTML file would be served as a page).
+const logoMimetypes = ['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/svg+xml']
+
+function _uploadLogo (buffer, investeeFile) {
+  if (!logoMimetypes.includes(investeeFile.mimetype)) {
+    throw new CustomError({
+      title: '!! Invalid logo type',
+      detail: `Logo must be one of: ${logoMimetypes.join(', ')}`,
+      status: 400,
+    })
+  }
+  // Unique name: two investees uploading `logo.png` must not overwrite each other.
+  const fileName = `${nanoid(8)}-${investeeFile.filename}`
+  return uploadFile(buffer, `${currentEnv}-carteracm/investees`, fileName, investeeFile.mimetype)
+}
+
+// Older logos were stored by original name, so another investee may still point to the same file.
+async function _deleteLogoIfUnused (publicId) {
+  if (!publicId || await Investees.exists({ publicId })) return
+  await deleteFile(publicId)
+}
+
+function _resolveInvesteeUrl (investee) {
   if (!investee?.publicId) return investee
-  const presignedUrl = await getPresignedUrl(investee.publicId)
-  return presignedUrl ? { ...investee, logoUrl: presignedUrl } : investee
+  const publicUrl = getPublicUrl(investee.publicId)
+  return publicUrl ? { ...investee, logoUrl: publicUrl } : investee
 }
 
 // --------------------
@@ -102,8 +125,7 @@ async function createInvestee (investeeData, investeeFile, userId) {
     }
 
     const buffer = await investeeFile.toBuffer()
-    const folder = `${currentEnv}-carteracm/investees`
-    const uploadImageResult = await uploadFile(buffer, folder, investeeFile.filename)
+    const uploadImageResult = await _uploadLogo(buffer, investeeFile)
 
     const investee = new Investees({
       name,
@@ -148,16 +170,21 @@ async function updateInvesteeImage (investeeId, userId, file) {
       const investeeFile = file.fields.investeeFile
 
       const buffer = await investeeFile.toBuffer()
-      const folder = `${currentEnv}-carteracm/investees`
-      uploadImageResult = await uploadFile(buffer, folder, investeeFile.filename)
+      uploadImageResult = await _uploadLogo(buffer, investeeFile)
     }
 
+    const oldPublicId = investee.publicId
     if (uploadImageResult) {
       investee.logoUrl = uploadImageResult.secure_url
       investee.publicId = uploadImageResult.public_id
     }
 
     await investee.save({ updatedBy: userId })
+
+    // After saving, so a failed save never leaves the investee pointing to a deleted file.
+    if (uploadImageResult) {
+      await _deleteLogoIfUnused(oldPublicId).catch(console.error)
+    }
   } catch (err) {
     const error = new CustomError({
       title: err.title || `updateInvesteeImage exception, ${err.message}`,
@@ -212,7 +239,7 @@ async function deleteInvestee (investeeId) {
       Investees.findOneAndDelete({ _id: investeeId }),
       ChangeLogs.deleteOne({ _id: `investee_${investeeId}` }),
     ])
-    await deleteFile(result[0].publicId)
+    await _deleteLogoIfUnused(result[0].publicId)
   } catch (err) {
     const error = new CustomError({
       title: err.title || `deleteInvestee exception, ${err.message}`,
