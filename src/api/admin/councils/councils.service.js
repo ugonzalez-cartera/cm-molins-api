@@ -207,7 +207,8 @@ async function deleteCouncilDoc (councilId, docId, userId) {
       throw error
     }
 
-    deleteFile(docId)
+    // Not awaited on purpose; a rejection left unhandled would crash the process.
+    deleteFile(docId).catch(console.error)
   } catch (err) {
     const error = new CustomError({
       title: err.title || `deleteCouncilDoc exception, ${err.message}`,
@@ -281,7 +282,7 @@ async function createCouncilCall ({ councilId, callData, userId }) {
       })
       throw error
     }
-    sendCouncilCallEmail(council)
+    await sendCouncilCallEmail(council)
   } catch (err) {
     const error = new CustomError({
       title: err.title || `createCouncilCall exception, ${err.message}`,
@@ -297,25 +298,25 @@ async function sendCouncilCallEmail (council) {
   try {
     const counselors = await Users.find({ roles: { $in: ['counselor'] }, isNotActive: { $ne: true } }).lean()
 
-    const emailData = {
-      description: council.call.description,
-      body: council.agenda?.description,
-      subject: council.call.title,
-    }
+    const { description, title: subject } = council.call
+    const body = council.agenda?.description
+    const ctaLink = process.env.BO_URL
+    const htmlContent = getCouncilCallTemplate({ description, body, ctaLink })
 
-    for (const counselor of counselors) {
-      Object.assign(emailData,  {
-        name: counselor.givenName.toUpperCase(),
-        familyName: counselor.familyName.toUpperCase(),
-        email: counselor.email,
-        locale: counselor.country,
-        ctaLink: process.env.BO_URL,
-      })
-      const {  description, body, ctaLink } = emailData
-      const htmlContent = getCouncilCallTemplate({ description, body, ctaLink })
-      emailData.htmlContent = htmlContent
-      sendNotificationEmail(emailData)
-    }
+    // One failed email (e.g. Brevo rate limit) must not stop the others nor crash the process.
+    const results = await Promise.allSettled(counselors.map(counselor => sendNotificationEmail({
+      description,
+      body,
+      subject,
+      ctaLink,
+      htmlContent,
+      name: counselor.givenName.toUpperCase(),
+      familyName: counselor.familyName.toUpperCase(),
+      email: counselor.email,
+      locale: counselor.country,
+    })))
+    const failed = counselors.filter((_, i) => results[i].status === 'rejected')
+    if (failed.length) console.error(' !! Council call email failed for:', failed.map(c => c.email))
   } catch (err) {
     const error = new CustomError({
       title: err.title || `sendCouncilEmail exception, ${err.message}`,
@@ -340,7 +341,7 @@ async function deleteCouncilFileResource (councilId, resource) {
     }
 
     if (council[resource]?.file?.publicId) {
-      deleteFile(council[resource].file.publicId)
+      deleteFile(council[resource].file.publicId).catch(console.error)
     }
 
     await Councils.updateOne(
@@ -376,7 +377,7 @@ async function updateCouncilFileResource ({ councilId, resource, file, userId })
       const folder = _getFolderName(council.month, council.year, resource)
       uploadedFile = await uploadFile(councilFile.file, folder, councilFile.filename)
       if (council[resource]?.publicId) {
-        deleteFile(council[resource].publicId)
+        deleteFile(council[resource].publicId).catch(console.error)
       }
     }
 
