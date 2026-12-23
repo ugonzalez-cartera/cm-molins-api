@@ -33,13 +33,13 @@ if (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'staging')
       level: 'info',
       stream: createStream(),
     },
-    ignoreTrailingSlash: true,
+    routerOptions: { ignoreTrailingSlash: true },
   }
 } else {
   console.info('Setting logging options with ALL levels.')
   fastifyOptions = {
     logger: true,
-    ignoreTrailingSlash: true,
+    routerOptions: { ignoreTrailingSlash: true },
   }
 }
 
