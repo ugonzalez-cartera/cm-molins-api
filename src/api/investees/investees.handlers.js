@@ -1,5 +1,8 @@
 'use strict'
 
+// Logos are read fully into memory (toBuffer), so keep them far below the global 200 MB limit.
+const logoLimits = { limits: { fileSize: 5 * 1024 * 1024 } }
+
 import investeesService from './investees.service.js'
 
 // --------------------
@@ -22,7 +25,7 @@ async function fetchInvesteeById (req) {
 async function createInvestee (req) {
   const { id: userId } = req.user
 
-  const file = await req.file()
+  const file = await req.file(logoLimits)
   const { investeeData, investeeFile } = file.fields
   const investee = await investeesService.createInvestee(investeeData, investeeFile, userId)
   return investee
@@ -33,7 +36,7 @@ async function updateInvesteeImage (req) {
   const { id: userId } = req.user
   const { investeeId } = req.params
 
-  const file = await req?.file()
+  const file = await req.file(logoLimits)
   const investee = await investeesService.updateInvesteeImage(investeeId, userId, file)
   return investee
 }

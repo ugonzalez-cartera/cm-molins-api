@@ -146,7 +146,7 @@ async function createInvestee (investeeData, investeeFile, userId) {
     const error = new CustomError({
       title: err.detail || `createInvestee exception, ${err.message}`,
       detail: err.detail || `createInvestee exception, ${err}`,
-      status: err.status || 500,
+      status: err.status || err.statusCode || 500,
     })
     throw error
   }
@@ -189,7 +189,7 @@ async function updateInvesteeImage (investeeId, userId, file) {
     const error = new CustomError({
       title: err.title || `updateInvesteeImage exception, ${err.message}`,
       detail: err.detail || `updateInvesteeImage exception, ${err}`,
-      status: err.status || 500,
+      status: err.status || err.statusCode || 500,
     })
     throw error
   }
