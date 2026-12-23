@@ -54,6 +54,7 @@ async function createUser ({ email, givenName, familyName, roles }) {
 
     const payload = {
       sub: user._id,
+      type: 'reset',
     }
     const token = jwt.sign(payload, process.env.API_SECRET, { expiresIn: config.tokens.newUserTokenExpiration })
 

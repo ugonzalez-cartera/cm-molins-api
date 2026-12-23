@@ -7,16 +7,13 @@ import { sendNotificationEmail } from './utils.service.js'
 const UsersMetadata = mongoose.model('UserMetadata')
 
 // Built from config, never from the request `Origin` header: an attacker could point it to their own site.
-export function newPasswordLink ({ email, country }, tokenPayload) {
-  return `${process.env.BO_URL}/newpassword?email=${email}&key=${tokenPayload}&lang=${country || 'es'}`
+export function newPasswordLink ({ email, country }, token) {
+  return `${process.env.BO_URL}/newpassword?email=${email}&key=${token}&lang=${country || 'es'}`
 }
 
 // --------------------
 export async function sendRequestResetPasswordEmail (userData, token) {
   try {
-    // Only send the central part of the token (the payload).
-    const tokenPayload = token.split('.')[1]
-
     const locale = userData.country || 'es'
 
     const emailData = {
@@ -27,7 +24,7 @@ export async function sendRequestResetPasswordEmail (userData, token) {
       locale,
       subject: `Restablecer contraseña - ${userData.givenName} ${userData.familyName}`,
       body: 'Para poder restablecer tu contraseña, haz clic en el botón:',
-      ctaLink: newPasswordLink(userData, tokenPayload),
+      ctaLink: newPasswordLink(userData, token),
       ctaText: 'Restablecer contraseña',
     }
 
@@ -38,9 +35,6 @@ export async function sendRequestResetPasswordEmail (userData, token) {
 }
 
 export async function sendCreateUserEmail ({ userData, emailData, token }) {
-  // Only send the central part of the token (the payload).
-  const tokenPayload = token.split('.')[1]
-
   const locale = userData.country || 'es'
 
   try {
@@ -59,7 +53,7 @@ export async function sendCreateUserEmail ({ userData, emailData, token }) {
       subject: emailData.subject,
       greeting: emailData.greeting,
       body: emailData.body,
-      ctaLink: newPasswordLink(userData, tokenPayload),
+      ctaLink: newPasswordLink(userData, token),
       ctaText: emailData.ctaText,
     }
 

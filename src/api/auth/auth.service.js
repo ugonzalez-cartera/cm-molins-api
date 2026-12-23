@@ -71,6 +71,7 @@ async function getAuthToken ({ email, password }) {
 
     const refreshTokenPayload = {
       sub: user._id,
+      type: 'refresh',
     }
 
     const token = jwt.sign(payload, process.env.API_SECRET, { expiresIn: config.tokens.accessTokenExpiration })
@@ -106,7 +107,15 @@ async function getRefreshToken (refreshToken) {
 
   try {
     // Decode the received refresh token *not* the one passed via Authorization header.
-    const { sub } = jwt.verify(refreshToken, process.env.API_SECRET)
+    const { sub, type } = jwt.verify(refreshToken, process.env.API_SECRET)
+    // Access and reset tokens are signed with the same secret: they must not mint new access tokens.
+    if (type !== 'refresh') {
+      throw new CustomError({
+        title: '!! Not a refresh token',
+        detail: 'Provided token is not a refresh token',
+        status: 401,
+      })
+    }
 
     const user = await Users.findOne({ _id: sub }).select('_id roles isNotActive')
     if (!user || !user.roles) {
@@ -181,6 +190,7 @@ async function requestResetPassword (email) {
 
     const payload = {
       sub: user._id,
+      type: 'reset',
     }
     const token = jwt.sign(payload, process.env.API_SECRET, { expiresIn: '6 hours' })
 
@@ -229,9 +239,10 @@ async function resetPassword ({ email, password, token }) {
     }
 
     const userMeta = await UsersMetadata.findOne({ _id: user._id }).select('+verificationToken')
-    const verificationToken = userMeta.verificationToken
+    const verificationToken = userMeta?.verificationToken
 
-    if (token !== verificationToken?.split('.')[1]) {
+    // Compare the whole signed token: the payload alone (user id + timestamps) can be guessed.
+    if (!verificationToken || token !== verificationToken) {
       const error = new CustomError({
         title: '!! Wrong token',
         detail: 'Provided token is not valid',
@@ -261,9 +272,9 @@ async function resetPassword ({ email, password, token }) {
       error.status = 409
       break
     default:
-      error.title = `resetPassword exception ${err.message}`
-      error.detail = `resetPassword exception ${err}`
-      error.status = 500
+      error.title = err.title || `resetPassword exception ${err.message}`
+      error.detail = err.detail || `resetPassword exception ${err}`
+      error.status = err.status || 500
     }
 
     throw error

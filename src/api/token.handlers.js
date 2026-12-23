@@ -29,8 +29,8 @@ export async function verifyToken (req, reply) {
     }
     const decodedToken = jwt.verify(jwtToken, process.env.API_SECRET)
 
-    // Refresh tokens don't have roles -- this prevents using RT's for accessing the API.
-    if (!decodedToken) {
+    // Refresh and reset tokens carry a `type` and no roles: they must not access the API.
+    if (!Array.isArray(decodedToken.roles) || decodedToken.type) {
       const error = new CustomError({
         title: '!! Invalid token',
         detail: 'Token does not contain user roles',
