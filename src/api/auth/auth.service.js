@@ -173,7 +173,7 @@ async function requestResetPassword (email) {
     const userMeta = await UsersMetadata.findOneAndUpdate(
       { _id: user._id },
       { $set: { verificationToken: token } },
-      { new: true }
+      { returnDocument: 'after' }
     )
     // Only send email if userMeta was found.
     if (userMeta) {

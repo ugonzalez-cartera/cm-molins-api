@@ -196,7 +196,7 @@ async function deleteCouncilDoc (councilId, docId, userId) {
     const council = await Councils.findOneAndUpdate(
       { _id: councilId },
       { $pull: { docs: { publicId: docId } } },
-      { new: true, updatedBy: userId },
+      { returnDocument: 'after', updatedBy: userId },
     )
     if (!council) {
       const error = new CustomError({
@@ -272,7 +272,7 @@ async function createCouncilCall ({ councilId, callData, userId }) {
     const council = await Councils.findOneAndUpdate(
       { _id: councilId },
       { $set: { call: callData } },
-      { new: true, updatedBy: userId },
+      { returnDocument: 'after', updatedBy: userId },
     )
     if (!council) {
       const error = new CustomError({
@@ -436,7 +436,7 @@ async function updateCouncil (councilId, userId, { agenda, minutes, date }) {
           'minutes.description': minutes?.description,
         }
       },
-      { new: true, updatedBy: userId }
+      { returnDocument: 'after', updatedBy: userId }
     )
     if (!council) {
       const error = new CustomError({

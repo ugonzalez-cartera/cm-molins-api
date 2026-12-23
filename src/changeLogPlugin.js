@@ -103,7 +103,9 @@ const defaultOptions = {
 export function changeLogPlugin (schema, options = defaultOptions) {
   const { maxLogItems, defaultUpdatedBy, excludedKeys } = options
 
-  schema.pre(documentFunctions, async function (next, options) {
+  // Mongoose 9: pre hooks get the save() options as first argument and no `next` callback.
+  // A failed changelog read is logged and never blocks the write.
+  schema.pre(documentFunctions, async function (options) {
     const { updatedBy = defaultUpdatedBy } = options || {}
 
     try {
@@ -114,14 +116,12 @@ export function changeLogPlugin (schema, options = defaultOptions) {
         originalObj: this._original,
         updatedBy,
       }
-
-      next()
     } catch (err) {
       console.error(err)
     }
   })
 
-  schema.pre(queryFunctions, async function (next) {
+  schema.pre(queryFunctions, async function () {
     const { updatedBy = defaultUpdatedBy } = this.options || {}
 
     try {
@@ -137,8 +137,6 @@ export function changeLogPlugin (schema, options = defaultOptions) {
     } catch (err) {
       console.error(err)
     }
-
-    next()
   })
 
   schema.post(documentFunctions, async function () {

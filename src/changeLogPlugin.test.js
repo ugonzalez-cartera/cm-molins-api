@@ -64,7 +64,7 @@ test('save() without an author logs SYSTEM', async () => {
 test('findOneAndUpdate() and updateOne() log the author passed in the query options', async () => {
   const council = await new Councils({ year: 2030, month: 1, date: new Date('2030-02-01') }).save()
 
-  await Councils.findOneAndUpdate({ _id: council._id }, { $set: { 'agenda.description': 'A' } }, { new: true, updatedBy: 'usr_a' })
+  await Councils.findOneAndUpdate({ _id: council._id }, { $set: { 'agenda.description': 'A' } }, { returnDocument: 'after', updatedBy: 'usr_a' })
   await Councils.updateOne({ _id: council._id }, { $set: { 'agenda.description': 'B' } }, { updatedBy: 'usr_b' })
 
   const changes = await changesOf(council._id)
