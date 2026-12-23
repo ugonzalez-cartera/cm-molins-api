@@ -7,5 +7,10 @@ const { newPasswordLink } = await import('./notification.service.js')
 
 test('newPasswordLink points to BO_URL', () => {
   const link = newPasswordLink({ email: 'ana@cm.com', country: 'ca' }, 'abc')
-  assert.equal(link, 'https://bo.carteracm.com/newpassword?email=ana@cm.com&key=abc&lang=ca')
+  assert.equal(link, 'https://bo.carteracm.com/newpassword?email=ana%40cm.com&key=abc&lang=ca')
+})
+
+test('newPasswordLink keeps a "+" in the email', () => {
+  const link = newPasswordLink({ email: 'ana+cm@gmail.com' }, 'abc')
+  assert.equal(new URL(link).searchParams.get('email'), 'ana+cm@gmail.com')
 })

@@ -8,7 +8,7 @@ const UsersMetadata = mongoose.model('UserMetadata')
 
 // Built from config, never from the request `Origin` header: an attacker could point it to their own site.
 export function newPasswordLink ({ email, country }, token) {
-  return `${process.env.BO_URL}/newpassword?email=${email}&key=${token}&lang=${country || 'es'}`
+  return `${process.env.BO_URL}/newpassword?email=${encodeURIComponent(email)}&key=${token}&lang=${country || 'es'}`
 }
 
 // --------------------
