@@ -376,9 +376,6 @@ async function updateCouncilFileResource ({ councilId, resource, file, userId })
       const councilFile = file.fields.councilFile
       const folder = _getFolderName(council.month, council.year, resource)
       uploadedFile = await uploadFile(councilFile.file, folder, councilFile.filename)
-      if (council[resource]?.publicId) {
-        deleteFile(council[resource].publicId).catch(console.error)
-      }
     }
 
     let updatedFile
@@ -394,6 +391,12 @@ async function updateCouncilFileResource ({ councilId, resource, file, userId })
       { $set: { [`${resource}.file`]: updatedFile } },
       { updatedBy: userId }
     )
+
+    // After saving, and only if the key changed: same filename means the upload already replaced it.
+    const oldPublicId = council[resource]?.file?.publicId
+    if (uploadedFile && oldPublicId && oldPublicId !== uploadedFile.public_id) {
+      deleteFile(oldPublicId).catch(console.error)
+    }
   } catch (err) {
     const error = new CustomError({
       title: err.title || `updateCouncilFileResource exception, ${err.message}`,
@@ -468,23 +471,19 @@ async function deleteCouncil (councilId) {
       throw error
     }
 
-    await Promise.all([
-      ChangeLogs.deleteOne({ _id: council._id }),
-      Councils.deleteOne({ _id: council._id }),
-    ])
+    await ChangeLogs.deleteOne({ _id: council._id })
 
-    if (council.report?.publicId || council.docs.length > 0) {
-      try {
-        await deleteResourcesByPrefix(`${currentEnv}-carteracm/councils/${council.month}-${council.year}/`)
-        await deleteFolder(`${currentEnv}-carteracm/councils/${council.month}-${council.year}`)
-      } catch (innerErr) {
-        const error = new CustomError({
-          title: `delete files exception, ${innerErr}`,
-          detail: `delete files exception, ${innerErr}`,
-          status: innerErr.status,
-        })
-        throw error
-      }
+    // Always clean the month folder: report, agenda, minutes and docs all live there.
+    try {
+      await deleteResourcesByPrefix(`${currentEnv}-carteracm/councils/${council.month}-${council.year}/`)
+      await deleteFolder(`${currentEnv}-carteracm/councils/${council.month}-${council.year}`)
+    } catch (innerErr) {
+      const error = new CustomError({
+        title: `delete files exception, ${innerErr}`,
+        detail: `delete files exception, ${innerErr}`,
+        status: innerErr.status,
+      })
+      throw error
     }
   } catch (err) {
     const error = new CustomError({
