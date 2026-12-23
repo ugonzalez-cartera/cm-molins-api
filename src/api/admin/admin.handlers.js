@@ -12,21 +12,23 @@ export async function getChangelogs (req) {
 
   if (!changeLogs) return { docs: [], changesCount: 0 }
 
-  const populatedLogs = []
-  for (const log of changeLogs.changes) {
-    const user = await Users.findOne({ _id: log.updatedBy }).lean()
+  // One query for all authors instead of one per change (up to 200).
+  const authorIds = [...new Set(changeLogs.changes.map(log => log.updatedBy))]
+  const authors = await Users.find({ _id: { $in: authorIds } }).select('givenName familyName roles').lean()
+  const authorsById = new Map(authors.map(user => [user._id, user]))
 
-    const userDetails = {
-      _id: log.updatedBy,
-      givenName: user?.givenName,
-      familyName: user?.familyName,
-      roles: user?.roles,
+  const populatedLogs = changeLogs.changes.map(log => {
+    const user = authorsById.get(log.updatedBy)
+    return {
+      ...log,
+      updatedBy: {
+        _id: log.updatedBy,
+        givenName: user?.givenName,
+        familyName: user?.familyName,
+        roles: user?.roles,
+      },
     }
-
-    log.updatedBy = userDetails
-
-    populatedLogs.push(log)
-  }
+  })
 
   return {
     docs: populatedLogs.reverse(),
