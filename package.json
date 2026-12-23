@@ -12,13 +12,13 @@
   "author": "Unai González Escalante",
   "license": "ISC",
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "eslint": "^9.22.0",
-    "nodemon": "^3.1.9",
+    "globals": "^14.0.0",
     "pino-colada": "^2.2.2"
   },
   "dependencies": {
     "@binxhealth/pino-stackdriver": "^3.0.0",
-    "@eslint/js": "^9.19.0",
     "@fastify/autoload": "^6.0.3",
     "@fastify/cors": "^10.0.1",
     "@fastify/helmet": "^13.0.0",
@@ -27,16 +27,11 @@
     "@fastify/sensible": "^6.0.2",
     "argon2": "^0.41.1",
     "axios": "^1.7.9",
-    "cloudinary": "^2.5.1",
     "dayjs": "^1.11.13",
-    "dotenv": "^17.4.2",
     "fastify": "^5.2.0",
     "jsonwebtoken": "^9.0.2",
     "minio": "^8.0.7",
     "mongoose": "^8.12.1",
-    "nanoid": "^5.0.9",
-    "path": "^0.12.7",
-    "pdf-lib": "^1.17.1",
-    "streamifier": "^0.1.1"
+    "nanoid": "^5.0.9"
   }
 }

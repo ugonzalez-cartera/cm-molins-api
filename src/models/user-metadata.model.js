@@ -15,6 +15,6 @@ const UserMetadataSchema = new Schema(
     id: false, // No additional id as virtual getter.
   })
 
-  // No specific indexes needed, since we'll always query based on _id (which must be the same as user model).
+// No specific indexes needed, since we'll always query based on _id (which must be the same as user model).
 
-  export default model('UserMetadata', UserMetadataSchema)
+export default model('UserMetadata', UserMetadataSchema)

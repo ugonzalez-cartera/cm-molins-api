@@ -1,18 +1,10 @@
 'use strict'
 
 import axios from 'axios'
-import streamifier from 'streamifier'
-import { v2 as cloudinary } from 'cloudinary'
 import { customAlphabet } from 'nanoid'
 import * as Minio from 'minio'
 
 import config from '../config.js'
-
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-})
 
 const useMinIO = !!(process.env.MINIO_ENDPOINT && process.env.MINIO_ACCESS_KEY && process.env.MINIO_SECRET_KEY)
 
@@ -104,27 +96,26 @@ async function minioEnsureBucket () {
   }
 }
 
-async function minioUploadFile (streamOrBuffer, folder, fileName, contentType) {
+// --------------------
+export async function uploadFile (streamOrBuffer, folder, fileName, contentType) {
   await minioEnsureBucket()
   const objectName = `${folder}/${fileName}`
   // Without it MinIO serves `binary/octet-stream` + nosniff, and browsers will not render SVGs.
   const metaData = contentType ? { 'Content-Type': contentType } : {}
-  const isBuffer = Buffer.isBuffer(streamOrBuffer)
-  if (isBuffer) {
-    await minioClient.putObject(minioBucket, objectName, streamOrBuffer, streamOrBuffer.length, metaData)
-  } else {
-    await minioClient.putObject(minioBucket, objectName, streamOrBuffer, undefined, metaData)
-  }
+  const size = Buffer.isBuffer(streamOrBuffer) ? streamOrBuffer.length : undefined
+  await minioClient.putObject(minioBucket, objectName, streamOrBuffer, size, metaData)
   const protocol = minioUseSSL ? 'https' : 'http'
   const secure_url = `${protocol}://${minioEndpoint}/${minioBucket}/${objectName}`
   return { secure_url, public_id: objectName }
 }
 
-async function minioDeleteFile (objectName) {
-  await minioClient.removeObject(minioBucket, objectName)
+// --------------------
+export async function deleteFile (publicId) {
+  await minioClient.removeObject(minioBucket, publicId)
 }
 
-async function minioDeleteResourcesByPrefix (prefix) {
+// --------------------
+export async function deleteResourcesByPrefix (prefix) {
   const objectsList = await new Promise((resolve, reject) => {
     const objects = []
     const stream = minioClient.listObjects(minioBucket, prefix, true)
@@ -134,95 +125,6 @@ async function minioDeleteResourcesByPrefix (prefix) {
   })
   if (objectsList.length > 0) {
     await minioClient.removeObjects(minioBucket, objectsList)
-  }
-}
-
-// --------------------
-export async function uploadFile (streamOrBuffer, folder, fileName, contentType) {
-  if (useMinIO) {
-    try {
-      return await minioUploadFile(streamOrBuffer, folder, fileName, contentType)
-    } catch (err) {
-      console.error(err)
-      throw err
-    }
-  }
-
-  const buffer = streamOrBuffer
-  return new Promise((resolve, reject) => {
-    const uploadStream = cloudinary.uploader.upload_stream(
-      {
-        folder,
-        upload_preset: 'ml_default',
-        public_id: fileName,
-        resource_type: 'auto',
-      },
-      (error, result) => {
-        if (result) resolve(result)
-        else reject(new Error(error?.message || 'Cloudinary upload failed'))
-      },
-    )
-    streamifier.createReadStream(buffer).pipe(uploadStream)
-  })
-}
-
-// --------------------
-export async function deleteFile (publicId) {
-  if (useMinIO) {
-    try {
-      return await minioDeleteFile(publicId)
-    } catch (err) {
-      console.error(err)
-      throw err
-    }
-  }
-
-  try {
-    const result = await cloudinary.uploader.destroy(publicId)
-    return result
-  } catch (err) {
-    console.error(err)
-    throw err
-  }
-}
-
-// --------------------
-export async function deleteFolder (folder) {
-  if (useMinIO) {
-    try {
-      return await minioDeleteResourcesByPrefix(folder)
-    } catch (err) {
-      console.error(err)
-      throw err
-    }
-  }
-
-  try {
-    const result = await cloudinary.api.delete_folder(folder)
-    return result
-  } catch (err) {
-    console.error(err)
-    throw err
-  }
-}
-
-// --------------------
-export async function deleteResourcesByPrefix (prefix) {
-  if (useMinIO) {
-    try {
-      return await minioDeleteResourcesByPrefix(prefix)
-    } catch (err) {
-      console.error(err)
-      throw err
-    }
-  }
-
-  try {
-    const result = await cloudinary.api.delete_resources_by_prefix(prefix)
-    return result
-  } catch (err) {
-    console.error(err)
-    throw err
   }
 }
 
@@ -241,6 +143,24 @@ export async function getPresignedUrl (publicId, expirySeconds = 3600) {
     console.error('getPresignedUrl error:', err.message)
     return null
   }
+}
+
+// --------------------
+async function resolveFileUrl (file) {
+  if (!file?.publicId) return file
+  const presignedUrl = await getPresignedUrl(file.publicId)
+  return presignedUrl ? { ...file, secureUrl: presignedUrl } : file
+}
+
+// Council files are private: replace stored URLs with short-lived presigned ones.
+export async function resolveCouncilUrls (council) {
+  if (!council) return council
+  const resolved = { ...council }
+  if (council.report?.file) resolved.report = { ...council.report, file: await resolveFileUrl(council.report.file) }
+  if (council.agenda?.file) resolved.agenda = { ...council.agenda, file: await resolveFileUrl(council.agenda.file) }
+  if (council.minutes?.file) resolved.minutes = { ...council.minutes, file: await resolveFileUrl(council.minutes.file) }
+  if (council.docs?.length > 0) resolved.docs = await Promise.all(council.docs.map(resolveFileUrl))
+  return resolved
 }
 
 // --------------------

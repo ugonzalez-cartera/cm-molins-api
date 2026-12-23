@@ -17,7 +17,7 @@ import config from './config.js'
 import { errorHandler } from './utils.js'
 
 import { fileURLToPath } from 'url'
-import { dirname, join } from 'path'
+import { dirname, join } from 'node:path'
 
 // Initialize Mongoose models.
 initModels()

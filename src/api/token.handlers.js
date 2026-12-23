@@ -64,9 +64,6 @@ export function authorize (req, reply, done) {
 
   console.info(' --> Authorizing', req.user?.id, 'for', authorizedRoles)
 
-  // If authorizedRoles only contains '*', always allow the request.
-  if (authorizedRoles.length === 1 && authorizedRoles[0] === '*') return
-
   if (!arraysOverlap(userRoles, authorizedRoles)) {
     req.log.warn(reason || DEFAULT_REASON)
 

@@ -50,7 +50,6 @@ CouncilSchema.options.toJSON.transform = function (doc, ret) {
   delete ret.__v
 }
 
-
 CouncilSchema.plugin(changeLogPlugin)
 
 export default model('Council', CouncilSchema)
