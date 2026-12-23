@@ -11,6 +11,7 @@ import fastifyCors from '@fastify/cors'
 import fastifyHelmet from '@fastify/helmet'
 import fastifySensible from '@fastify/sensible'
 import fastifyMultipart from '@fastify/multipart'
+import fastifyRateLimit from '@fastify/rate-limit'
 
 import config from './config.js'
 
@@ -25,6 +26,8 @@ let fastifyOptions
 if (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'staging') {
   fastifyOptions = {
     disableRequestLogging: true,
+    // Render sits behind a proxy: without this every visitor shares one IP and one rate limit.
+    trustProxy: true,
     logger: {
       level: 'info',
       stream: createStream(),
@@ -56,6 +59,7 @@ fastify
   })
   .register(fastifyHelmet)
   .register(fastifySensible)
+  .register(fastifyRateLimit, { global: false })
   .register(fastifyMultipart, {
     // Multipart is required to upload files.
     limits: {

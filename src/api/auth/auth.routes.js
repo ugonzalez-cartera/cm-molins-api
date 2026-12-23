@@ -17,13 +17,16 @@ async function routes (fastify, opts) {
   // Set global authorization config
   opts.config = configAllowance(config.roleGroups.guest)
 
-  fastify.post('/token', { ...opts, schema: bodyOf('email', 'password') }, getToken)
+  // The guest token is public (shipped in the BO bundle): limit password guessing and email flooding.
+  const limitedOpts = { ...opts, config: { ...opts.config, rateLimit: { max: 10, timeWindow: '1 minute' } } }
+
+  fastify.post('/token', { ...limitedOpts, schema: bodyOf('email', 'password') }, getToken)
 
   fastify.post('/refreshtoken', { ...opts, schema: bodyOf('refreshToken') }, refreshToken)
 
-  fastify.put('/password/request', { ...opts, schema: bodyOf('email') }, requestResetPassword)
+  fastify.put('/password/request', { ...limitedOpts, schema: bodyOf('email') }, requestResetPassword)
 
-  fastify.put('/password', { ...opts, schema: bodyOf('email', 'password', 'token') }, resetPassword)
+  fastify.put('/password', { ...limitedOpts, schema: bodyOf('email', 'password', 'token') }, resetPassword)
 }
 
 export default routes

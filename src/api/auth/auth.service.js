@@ -24,45 +24,21 @@ async function getAuthToken ({ email, password }) {
   }
 
   try {
+    // Same answer for every failure, so the response does not reveal which emails exist.
+    const invalidCredentials = new CustomError({
+      title: '!! Invalid credentials',
+      detail: 'Email or password are not valid',
+      status: 401,
+    })
+
     const user = await Users.findOne({ email })
-    if (!user || !user.roles) {
-      const error = new CustomError({
-        title: '!! User not found',
-        detail: 'No user was found with provided email',
-        status: 404,
-      })
-      throw error
-    }
+    if (!user || !user.roles || user.isNotActive) throw invalidCredentials
 
     const userMeta = await UsersMetadata.findOne({ _id: user._id }).select('+password').lean()
-    if (!userMeta) {
-      const error = new CustomError({
-        title: '!! User not found',
-        detail: 'No user metadata was found with provided id',
-        status: 404,
-      })
-      throw error
-    }
-
-    if (user.isNotActive) {
-      // If user account is not active, return forbidden.
-      const error = new CustomError({
-        title: '!! User is not active',
-        detail: 'Not active user was found',
-        status: 404,
-      })
-      throw error
-    }
+    if (!userMeta) throw invalidCredentials
 
     const passwordsMatch = await argon2.verify(userMeta.password, password)
-    if (!passwordsMatch) {
-      const error = new CustomError({
-        title: '!! Invalid password',
-        detail: 'No password match was found',
-        status: 401,
-      })
-      throw error
-    }
+    if (!passwordsMatch) throw invalidCredentials
 
     const payload = {
       sub: user._id,
